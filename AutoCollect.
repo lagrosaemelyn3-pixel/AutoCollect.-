@@ -1,0 +1,165 @@
+
+-- AutoCollect.lua
+-- Rarity selection GUI for Roblox
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local Old = PlayerGui:FindFirstChild("AutoCollect")
+if Old then Old:Destroy() end
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "AutoCollect"
+GUI.ResetOnSpawn = false
+GUI.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(280, 330)
+Main.Position = UDim2.new(0.5, -140, 0.5, -165)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+Main.Parent = GUI
+
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
+
+local function Create(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
+end
+
+local Header = Create("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 45),
+    BackgroundColor3 = Color3.fromRGB(100, 55, 190),
+    Text = "AUTO COLLECT",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 18
+}, Main)
+
+local Selected = "Divine"
+local Running = false
+
+Create("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 30),
+    Position = UDim2.fromOffset(0, 52),
+    BackgroundTransparency = 1,
+    Text = "SELECT RARITY",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 14
+}, Main)
+
+local Rarities = {"Divine", "Eternal", "Secret"}
+local RarityButtons = {}
+
+for i, rarity in ipairs(Rarities) do
+    local Button = Create("TextButton", {
+        Size = UDim2.new(0.85, 0, 0, 38),
+        Position = UDim2.new(0.075, 0, 0, 88 + (i-1)*45),
+        BackgroundColor3 = Color3.fromRGB(55,55,70),
+        Text = rarity,
+        TextColor3 = Color3.new(1,1,1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 14
+    }, Main)
+
+    Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 8)
+
+    RarityButtons[rarity] = Button
+
+    Button.MouseButton1Click:Connect(function()
+        Selected = rarity
+
+        for name, btn in pairs(RarityButtons) do
+            btn.BackgroundColor3 = name == Selected
+                and Color3.fromRGB(110,65,200)
+                or Color3.fromRGB(55,55,70)
+        end
+    end)
+end
+
+local Status = Create("TextLabel", {
+    Size = UDim2.new(1, -20, 0, 25),
+    Position = UDim2.fromOffset(10, 230),
+    BackgroundTransparency = 1,
+    Text = "Status: Waiting",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.Gotham,
+    TextSize = 12
+}, Main)
+
+local Go = Create("TextButton", {
+    Size = UDim2.new(0.4, 0, 0, 38),
+    Position = UDim2.new(0.075, 0, 0, 270),
+    BackgroundColor3 = Color3.fromRGB(30,160,90),
+    Text = "GO",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 14
+}, Main)
+
+local Stop = Create("TextButton", {
+    Size = UDim2.new(0.4, 0, 0, 38),
+    Position = UDim2.new(0.525, 0, 0, 270),
+    BackgroundColor3 = Color3.fromRGB(190,50,50),
+    Text = "STOP",
+    TextColor3 = Color3.new(1,1,1),
+    Font = Enum.Font.GothamBold,
+    TextSize = 14
+}, Main)
+
+Go.MouseButton1Click:Connect(function()
+    Running = true
+    Status.Text = "Selected: " .. Selected
+    print("AutoCollect selected:", Selected)
+end)
+
+Stop.MouseButton1Click:Connect(function()
+    Running = false
+    Status.Text = "Status: Stopped"
+end)
+
+-- Dragging support
+local Dragging = false
+local DragStart, StartPosition
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        Dragging = true
+        DragStart = input.Position
+        StartPosition = Main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if Dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local Delta = input.Position - DragStart
+        Main.Position = UDim2.new(
+            StartPosition.X.Scale,
+            StartPosition.X.Offset + Delta.X,
+            StartPosition.Y.Scale,
+            StartPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        Dragging = false
+    end
+end)
+
+RarityButtons.Divine.BackgroundColor3 = Color3.fromRGB(110,65,200)
+
+print("AutoCollect GUI loaded!")
